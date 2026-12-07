@@ -40,6 +40,8 @@ object SampleId {
     // Behaviour hub.
     const val BTN_OPEN_SHOWCASE = "btn_open_showcase"
     const val BTN_OPEN_VERIFICATION = "btn_open_verification"
+    /** `Profile: <name>`, `Profile: default` or `Profile: unknown <name>`: the SDK config profile the launch asked for. */
+    const val TXT_CONNECT_PROFILE = "txt_connect_profile"
 
     // Showcase.
     const val BTN_SHOWCASE_OPEN_DETAIL = "btn_showcase_open_detail"
@@ -92,6 +94,7 @@ object SampleId {
     const val MASK_RULES_CARD = "mask_rules_card"
     const val MASK_RULES_EMAIL_FIELD = "mask_rules_email_field"
     const val MASK_RULES_PASSWORD = "mask_rules_password"
+    const val BTN_MASK_RULES_REVEAL = "btn_mask_rules_reveal"
     const val MASK_RULES_TYPED = "mask_rules_typed"
     const val BTN_MASK_RULES_SEND = "btn_mask_rules_send"
     const val TXT_MASK_RULES_RESULT = "txt_mask_rules_result"
@@ -109,6 +112,7 @@ object SampleId {
     const val BTN_OPEN_SCREEN_VIEWS = "btn_open_screen_views"
     const val BTN_SCREENVIEW_SEND_ALL = "btn_screenview_send_all"
     const val TXT_SCREENVIEW_RESULT = "txt_screenview_result"
+    const val BTN_SCREENVIEW_QUICK_VISIT = "btn_screenview_quick_visit"
     const val BTN_CASE_RELOG = "btn_case_relog"
     const val TXT_CASE_RELOG_RESULT = "txt_case_relog_result"
     const val BTN_CASE_PUSH_NEXT = "btn_case_push_next"
