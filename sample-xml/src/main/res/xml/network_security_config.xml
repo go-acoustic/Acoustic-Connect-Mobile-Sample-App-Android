@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     Allows user-installed CA certificates (e.g. Proxyman) to be trusted for HTTPS inspection.
+    Also allows plain http, for a collector on http such as a local collector interceptor:
+    newer SDK versions no longer turn it on for the whole app.
     Demo app only — do NOT copy this config into production SDK builds.
 -->
 <network-security-config>
