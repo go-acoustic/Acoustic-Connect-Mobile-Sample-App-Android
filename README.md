@@ -260,6 +260,10 @@ sample-compose/                       # Compose app: push + analytics
       ui/components/                  # Cards, buttons and fields every screen is built from
       ui/theme/                       # Acoustic brand colours, Material3 theme, typography
     AndroidManifest.xml               # INTERNET, NETWORK_STATE, POST_NOTIFICATIONS
+  src/pushAutomatic/java/.../push/   # SamplePushConfig: automatic push mode (default build)
+  src/pushManual/                     # Built with -PconnectPushMode=manual: see "Manual push mode build"
+    AndroidManifest.xml               # The app's own messaging service
+    java/.../push/                    # SamplePushConfig (manual mode, FCM) and AppMessagingService
 
 sample-xml/                           # Views app: analytics only, no push
   src/main/
@@ -366,6 +370,38 @@ ConnectPushConfig(
     onPermissionResult = { isGranted -> ... },
 )
 ```
+
+---
+
+## Manual push mode build
+
+By default the Compose app runs in **automatic** push mode: the SDK's own messaging service
+receives every push of the app. Build it with `-PconnectPushMode=manual` for **manual** push mode,
+the setup of an app that also receives pushes from its own backend or another push vendor:
+
+```bash
+./gradlew :sample-compose:assembleDebug -PconnectPushMode=manual
+```
+
+| | Automatic (default) | Manual (`-PconnectPushMode=manual`) |
+|---|---|---|
+| Who receives every push | The SDK's service | `push/AppMessagingService.kt`, the app's own `FirebaseMessagingService` |
+| Connect pushes | Shown and tracked by the SDK | Handed to `ConnectFcm.handleMessage`, which shows and tracks them the same way |
+| Tokens | Taken by the SDK | Handed to `ConnectFcm.onNewToken` |
+| Other senders' pushes | Passed to the app's `CommonPushReceiver`, if it registers one | The app's (the sample only logs them) |
+| Push config | `src/pushAutomatic/.../SamplePushConfig.kt` | `src/pushManual/.../SamplePushConfig.kt`: `mode = PushMode.MANUAL`, `strictProvider = MobileServiceType.FCM` |
+
+The switch picks the `src/pushAutomatic` or `src/pushManual` source folder, merges
+`src/pushManual/AndroidManifest.xml` (the app's service), turns the SDK's FCM messaging service
+off (`connect_fcm_messaging_service_enabled` set to `false`) and adds `-manual` to the version
+name, so `adb shell dumpsys package` shows which build is installed. Any other `connectPushMode`
+value fails the build. In manual mode the app asks for the notification permission itself, when
+`MainActivity` is created, and does not call `Connect.push.turnOnPush` or `getToken`. A tap on a Connect push gives
+the same open and click signals in both modes.
+
+Manual mode needs Connect SDK `11.2.10-beta` or later, the first with `PushMode.MANUAL`, and
+FCM: the sample has no `HmsMessageService`, so the manual build pins Connect to FCM and does not
+build without Firebase.
 
 ---
 

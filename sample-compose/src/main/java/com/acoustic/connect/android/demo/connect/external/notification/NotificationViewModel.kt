@@ -17,6 +17,7 @@ import androidx.lifecycle.AndroidViewModel
 import com.acoustic.connect.android.connectmod.Connect
 import com.acoustic.connect.android.connectmod.push.model.Provider
 import com.acoustic.connect.android.connectmod.push.model.Token
+import com.acoustic.connect.android.demo.connect.external.BuildConfig
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -40,6 +41,8 @@ class NotificationViewModel(application: Application) : AndroidViewModel(applica
         _uiState.update {
             it.copy(
                 isNotificationAuthorized = authorized,
+                notificationStatusMessage = if (authorized) "" else it.notificationStatusMessage,
+                isError = if (authorized) false else it.isError,
                 pushToken = if (it.pushToken.isBlank()) cachedToken else it.pushToken,
                 tokenStatus = when {
                     it.tokenStatus is TokenStatus.Success -> it.tokenStatus
@@ -54,8 +57,15 @@ class NotificationViewModel(application: Application) : AndroidViewModel(applica
         Log.d(TAG, "POST_NOTIFICATIONS permission granted: $isGranted")
         if (isGranted) {
             try {
-                Connect.push.turnOnPush()
-                fetchToken()
+                if (BuildConfig.CONNECT_PUSH_MODE == "manual") {
+                    // The app's own service owns the provider: the app does not ask it for a
+                    // token, which could create one before the app allows it. The token comes
+                    // through onTokenReady.
+                    refreshAuthorization()
+                } else {
+                    Connect.push.turnOnPush()
+                    fetchToken()
+                }
             } catch (e: Exception) {
                 Log.e(TAG, "Failed to turn on push: ${e.message}")
                 Connect.logExceptionEvent(
@@ -67,7 +77,8 @@ class NotificationViewModel(application: Application) : AndroidViewModel(applica
                 _uiState.update { it.copy(notificationStatusMessage = "Error: failed to enable push notifications", isError = true) }
             }
         } else {
-            prefs.edit().remove(KEY_LAST_TOKEN).apply()
+            // In manual mode no token request follows a later grant: keep the token.
+            if (BuildConfig.CONNECT_PUSH_MODE != "manual") prefs.edit().remove(KEY_LAST_TOKEN).apply()
             _uiState.update {
                 it.copy(
                     isNotificationAuthorized = false,

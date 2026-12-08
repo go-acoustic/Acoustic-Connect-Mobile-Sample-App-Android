@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright (C) 2026 Acoustic, L.P. All rights reserved.
+
+  Licensed under the Acoustic License (the "License"); you may not use
+  this file except in compliance with the License. You may obtain a copy
+  at https://www.acoustic.com/licenses/acoustic-license
+
+  Sample app provided "as is", without warranty of any kind.
+
+  Merged into the manual-mode build only (-PconnectPushMode=manual): the app's own messaging
+  service, which receives every push of the app in place of the SDK's.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application>
+        <service
+            android:name=".push.AppMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+    </application>
+</manifest>

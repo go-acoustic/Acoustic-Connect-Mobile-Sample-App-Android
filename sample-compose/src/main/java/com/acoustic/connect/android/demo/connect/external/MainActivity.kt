@@ -18,10 +18,8 @@ import androidx.activity.viewModels
 import androidx.navigation.compose.rememberNavController
 import com.acoustic.connect.android.connectmod.Connect
 import com.acoustic.connect.android.connectmod.composeui.ConnectComposeUI
-import com.acoustic.connect.android.connectmod.push.ConnectPushConfig
-import com.acoustic.connect.android.connectmod.push.constants.ConnectConstants
-import com.acoustic.connect.android.connectmod.push.core.MobileServiceType
 import com.acoustic.connect.android.demo.connect.external.notification.NotificationViewModel
+import com.acoustic.connect.android.demo.connect.external.push.SamplePushConfig
 import com.acoustic.connect.android.demo.connect.external.profile.ConnectProfiles
 import com.acoustic.connect.android.demo.connect.external.ui.theme.ConnectApplicationTheme
 
@@ -42,6 +40,13 @@ class MainActivity : ComponentActivity() {
             Connect.init(application)
         }
 
+        // In manual mode the app owns the permission flow: the SDK does not ask.
+        if (savedInstanceState == null && BuildConfig.CONNECT_PUSH_MODE == "manual") {
+            Connect.push.requestNotificationPermission(this) { isGranted ->
+                viewModel.onNotificationPermissionResult(isGranted)
+            }
+        }
+
         setContent {
             ConnectApplicationTheme {
                 val navController = rememberNavController()
@@ -50,7 +55,8 @@ class MainActivity : ComponentActivity() {
                     navController = navController,
                     appKey = credentials.appKey,
                     postMessageURL = credentials.collectorUrl,
-                    pushConfig = ConnectPushConfig(
+                    // Automatic push mode, or manual with -PconnectPushMode=manual: see push/.
+                    pushConfig = SamplePushConfig.create(
                         application = application,
                         iconRes = R.drawable.ic_notification,
                         onFailure = { exception ->

@@ -1,5 +1,15 @@
 import org.gradle.kotlin.dsl.support.kotlinCompilerOptions
 
+// Push mode of the build: automatic (the default), or manual with -PconnectPushMode=manual, in
+// which the app's own FirebaseMessagingService (src/pushManual) receives every push and hands
+// Connect's pushes and tokens to ConnectFcm, as an app with other push senders does. Manual mode
+// needs a Connect SDK with PushMode.MANUAL, and FCM: this app has no HmsMessageService.
+val pushMode = providers.gradleProperty("connectPushMode").orNull ?: "automatic"
+if (pushMode != "automatic" && pushMode != "manual") {
+    throw GradleException("connectPushMode must be automatic or manual, not \"$pushMode\"")
+}
+val manualPushMode = pushMode == "manual"
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -21,6 +31,20 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        buildConfigField("String", "CONNECT_PUSH_MODE", "\"$pushMode\"")
+
+        if (manualPushMode) {
+            // Shows the mode in dumpsys package, so a test can tell the two APKs apart.
+            versionNameSuffix = "-manual"
+            // The app's own FCM service receives pushes in place of the SDK's. Only the flag of
+            // the provider whose service the app keeps is set.
+            resValue("bool", "connect_fcm_messaging_service_enabled", "false")
+        }
+    }
+
+    sourceSets.getByName("main") {
+        java.srcDir(if (manualPushMode) "src/pushManual/java" else "src/pushAutomatic/java")
     }
 
     buildTypes {
@@ -45,6 +69,14 @@ android {
     }
     composeOptions {
         kotlinCompilerExtensionVersion = "1.5.8"
+    }
+}
+
+androidComponents {
+    onVariants { variant ->
+        if (manualPushMode) {
+            variant.sources.manifests.addStaticManifestFile("src/pushManual/AndroidManifest.xml")
+        }
     }
 }
 
