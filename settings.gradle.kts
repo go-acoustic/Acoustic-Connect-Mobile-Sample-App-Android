@@ -55,7 +55,9 @@ if (providers.gradleProperty("connectSdk").orNull == "local") {
             substitute(module("io.github.go-acoustic:connect-push")).using(project(":connect-push"))
             substitute(module("io.github.go-acoustic:connect-push-fcm")).using(project(":connect-push-fcm"))
             substitute(module("io.github.go-acoustic:connect-push-hms")).using(project(":connect-push-hms"))
-            substitute(module("io.github.go-acoustic:connect")).using(project(":connect"))
+            substitute(module("io.github.go-acoustic:connect")).using(project(":connect-umbrella"))
+            substitute(module("io.github.go-acoustic:connect-core")).using(project(":connect"))
+            substitute(module("io.github.go-acoustic:connect-push-common")).using(project(":connect-push-common"))
         }
     }
 }

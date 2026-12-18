@@ -403,6 +403,45 @@ Manual mode needs Connect SDK `11.2.10-beta` or later, the first with `PushMode.
 FCM: the sample has no `HmsMessageService`, so the manual build pins Connect to FCM and does not
 build without Firebase.
 
+### Running Connect push alongside other push senders
+
+> **Another FCM library in your app means manual mode.** Android delivers each FCM message to one
+> messaging service only. If your app also includes another library with its own
+> `FirebaseMessagingService`, such as another push vendor's SDK, that service can receive every
+> push in automatic mode, and Connect pushes are then lost without an error. Use manual mode and
+> pass Connect's pushes to `ConnectFcm.handleMessage` from that service.
+
+In your own app, set `mode = PushMode.MANUAL` in `ConnectPushConfig` and declare your own messaging
+service in the manifest, as the manual build does (table above). Then:
+
+- **Turn the SDK's service off from the first launch.** Set `connect_fcm_messaging_service_enabled`
+  (and, for HMS, `connect_hms_messaging_service_enabled`) to `false` in `res/values`. From
+  `11.2.13-beta` the SDK also turns its service off at `enable()` in manual mode, but Firebase keeps
+  the service it picked when the process started, so pushes after a late `enable()` (for example
+  after a consent screen) can be dropped. Before `11.2.13-beta` the flag is the only switch.
+- **Pass every push and every token.** In `onMessageReceived`, call `ConnectFcm.handleMessage(this, message)`
+  synchronously: `true` means Connect showed and tracked the push, `false` means the push is your
+  app's. Forward every token with `ConnectFcm.onNewToken`, or Connect does not register the device.
+  For HMS, use `ConnectHms` in your `HmsMessageService`.
+- **Pin the provider** with `strictProvider` when you use `connect-push` but have a messaging
+  service for only one provider, as the sample does for FCM.
+- **Keep other senders' keys apart.** Connect recognises its pushes by their data: on FCM the
+  `payload` key holding a JSON object with `data` → `notification`, on HMS the `data` key holding a
+  JSON object with `notification`, plus a `metadata` object with `sendJobId` and `contactId`. Don't
+  use these keys in pushes from your other senders.
+
+To stop Connect push handling on devices already in the field without an app release, call
+`ConnectPushMessages.setPassThrough(context, true)` (SDK `11.2.14-beta` or later), for example from
+your app's remote configuration. The SDK then treats every push, Connect's included, as another
+sender's: it shows none and sends no push received or push action signals for them. In manual mode
+`handleMessage` returns `false`, so your app gets every push; in automatic mode pushes go to your
+`CommonPushReceiver` subclass, if you register one. Notifications already shown keep their tap
+handling. The setting is kept across launches until you call `setPassThrough(context, false)`.
+
+Limits: a push with an FCM or HMS `notification` block that arrives while the app is in the
+background is shown by the system and can't be tracked. `onDeletedMessages`, `onMessageSent` and
+`onSendError` aren't forwarded to Connect.
+
 ---
 
 ## Setup per scenario
